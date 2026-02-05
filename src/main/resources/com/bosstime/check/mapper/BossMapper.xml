@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bosstime.check.mapper.BossMapper">
+
+    <select id="getScheduleList" resultType="com.bosstime.check.domain.BossScheduleVO">
+        SELECT 
+            ID, 
+            NAME, 
+            SPAWN_TIME as spawnTime, 
+            DAY_OF_WEEK as dayOfWeek, 
+            GROUP_ID as groupId 
+        FROM BOSS_SCHEDULE 
+        ORDER BY SPAWN_TIME, ID
+    </select>
+    
+    <select id="getSchedule" resultType="com.bosstime.check.domain.BossScheduleVO">
+        SELECT 
+            ID, 
+            NAME, 
+            SPAWN_TIME as spawnTime, 
+            DAY_OF_WEEK as dayOfWeek, 
+            GROUP_ID as groupId 
+        FROM BOSS_SCHEDULE WHERE ID = #{id}
+    </select>
+    
+    <insert id="insertSchedule">
+        INSERT INTO BOSS_SCHEDULE (ID, NAME, SPAWN_TIME, DAY_OF_WEEK, GROUP_ID)
+        VALUES (SEQ_BOSS_SCHEDULE_ID.NEXTVAL, #{name}, #{spawnTime}, #{dayOfWeek, jdbcType=VARCHAR}, #{groupId})
+    </insert>
+
+    <select id="getMemberList" resultType="com.bosstime.check.domain.MemberVO">
+        SELECT 
+            ID, 
+            USER_ID as userId, 
+            PASSWORD,
+            NAME,
+            CHARACTER_CLASS as characterClass, 
+            AGE,
+            PHONE, 
+            JOIN_DATE as joinDate 
+        FROM MEMBERS 
+        <choose>
+            <when test="sort == 'age_desc'">
+                ORDER BY AGE DESC
+            </when>
+            <when test="sort == 'age_asc'">
+                ORDER BY AGE ASC
+            </when>
+            <when test="sort == 'class_asc'">
+                ORDER BY CHARACTER_CLASS ASC
+            </when>
+            <otherwise>
+                ORDER BY ID ASC
+            </otherwise>
+        </choose>
+    </select>
+    
+    <insert id="insertMember">
+        INSERT INTO MEMBERS (ID, NAME, JOIN_DATE)
+        VALUES (SEQ_MEMBERS_ID.NEXTVAL, #{name}, SYSDATE)
+    </insert>
+    
+    <update id="updateMember">
+        UPDATE MEMBERS
+        SET 
+            USER_ID = #{userId},
+            PASSWORD = #{password},
+            NAME = #{name},
+            CHARACTER_CLASS = #{characterClass},
+            AGE = #{age},
+            PHONE = #{phone}
+        WHERE ID = #{id}
+    </update>
+    
+    <delete id="deleteMember">
+        DELETE FROM MEMBERS WHERE ID = #{id}
+    </delete>
+    
+    <select id="getMember" resultType="com.bosstime.check.domain.MemberVO">
+        SELECT * FROM MEMBERS WHERE ID = #{id}
+    </select>
+    
+    <insert id="insertAttendance">
+        INSERT INTO ATTENDANCE_LOG (ID, MEMBER_ID, SCHEDULE_ID, CHECK_TIME, POINT_TYPE)
+        VALUES (SEQ_ATTENDANCE_LOG_ID.NEXTVAL, #{memberId}, #{scheduleId}, #{checkTime}, #{pointType})
+    </insert>
+    
+    <select id="getAttendanceList" resultType="com.bosstime.check.domain.AttendanceVO">
+        SELECT 
+            A.ID as id, 
+            A.MEMBER_ID as memberId,
+            A.SCHEDULE_ID as scheduleId,
+            A.CHECK_TIME as checkTime, 
+            A.POINT_TYPE as pointType,
+            M.NAME AS memberName,
+            S.NAME AS bossName, 
+            S.SPAWN_TIME AS spawnTime
+        FROM ATTENDANCE_LOG A
+        JOIN MEMBERS M ON A.MEMBER_ID = M.ID
+        JOIN BOSS_SCHEDULE S ON A.SCHEDULE_ID = S.ID
+        ORDER BY A.CHECK_TIME DESC
+    </select>
+
+    <select id="checkAttendanceExists" resultType="int">
+        SELECT COUNT(*) 
+        FROM ATTENDANCE_LOG 
+        WHERE MEMBER_ID = #{memberId} AND SCHEDULE_ID = #{scheduleId}
+    </select>
+
+    <delete id="deleteAttendance">
+        DELETE FROM ATTENDANCE_LOG 
+        WHERE MEMBER_ID = #{memberId} AND SCHEDULE_ID = #{scheduleId}
+    </delete>
+
+</mapper>
